@@ -1,0 +1,35 @@
+name: Postman API Tests
+
+on:
+  pull_request:
+    branches:
+      - main        # adjust to your target branch(es)
+
+jobs:
+  postman-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Install Postman CLI
+        run: curl -o- "https://dl-cli.pstmn.io/install/osx_64.sh" | sh || npm install -g @postman/cli
+
+      - name: Login to Postman CLI
+        run: postman login --with-api-key ${{ secrets.POSTMAN_API_KEY }}
+
+      - name: Run collection
+        run: |
+          postman collection run 49382039-44473ca5-97bd-4ce0-8cbb-9e7c40f39d6e \
+            -e 49382039-3cfafb60-e8dc-4864-bea9-5da54d2c579b \
+            --bail \
+            --reporters cli,junit \
+            --reporter-junit-export results.xml
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: postman-test-results
+          path: results.xml
